@@ -1,0 +1,473 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidListingId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNullableInt(val, minVal, maxVal) {
+      return val == null || (val is int && val >= minVal && val <= maxVal);
+    }
+
+    function isNullableId(val) {
+      return val == null || isValidId(val);
+    }
+
+    function isValidBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerUid', 'displayName', 'defaultFeePercent', 'defaultShippingCents',
+          'defaultTargetProfitCents', 'defaultCityZip', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'displayName', 'defaultFeePercent', 'defaultShippingCents',
+          'defaultTargetProfitCents', 'defaultCityZip', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == request.auth.uid
+        && data.ownerUid == userId
+        && isValidBoundedString(data.displayName, 0, 120)
+        && data.defaultFeePercent is number && data.defaultFeePercent >= 0 && data.defaultFeePercent <= 50
+        && data.defaultShippingCents is int && data.defaultShippingCents >= 0 && data.defaultShippingCents <= 1000000
+        && data.defaultTargetProfitCents is int && data.defaultTargetProfitCents >= 0 && data.defaultTargetProfitCents <= 10000000
+        && isValidBoundedString(data.defaultCityZip, 0, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryItem(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'name', 'sku', 'brand', 'model', 'category',
+          'condition', 'conditionNotes', 'unitCostCents', 'quantity', 'quantitySold',
+          'acquisitionDate', 'storageLocation', 'cityZip', 'fulfillmentMode',
+          'estimatedLowCents', 'estimatedHighCents', 'quickSaleCents', 'recommendedAskCents',
+          'feePercent', 'shippingAssumptionCents', 'targetProfitCents', 'notes',
+          'confirmedMeasurements', 'confirmedTesting', 'includedAccessories',
+          'lifecycleStatus', 'coverPhotoId', 'photoCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'name', 'sku', 'brand', 'model', 'category',
+          'condition', 'conditionNotes', 'unitCostCents', 'quantity', 'quantitySold',
+          'acquisitionDate', 'storageLocation', 'cityZip', 'fulfillmentMode',
+          'estimatedLowCents', 'estimatedHighCents', 'quickSaleCents', 'recommendedAskCents',
+          'feePercent', 'shippingAssumptionCents', 'targetProfitCents', 'notes',
+          'confirmedMeasurements', 'confirmedTesting', 'includedAccessories',
+          'lifecycleStatus', 'coverPhotoId', 'photoCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id == itemId
+        && data.ownerUid == request.auth.uid
+        && data.ownerUid == userId
+        && isValidBoundedString(data.name, 1, 180)
+        && isValidBoundedString(data.sku, 0, 64)
+        && isValidBoundedString(data.brand, 0, 100)
+        && isValidBoundedString(data.model, 0, 120)
+        && isValidBoundedString(data.category, 0, 80)
+        && data.condition in ['new', 'like_new', 'good', 'fair', 'parts', 'unknown']
+        && isValidBoundedString(data.conditionNotes, 0, 1500)
+        && isNullableInt(data.unitCostCents, 0, 100000000)
+        && data.quantity is int && data.quantity >= 0 && data.quantity <= 99999
+        && data.quantitySold is int && data.quantitySold >= 0 && data.quantitySold <= 99999
+        && isValidBoundedString(data.acquisitionDate, 0, 32)
+        && isValidBoundedString(data.storageLocation, 0, 120)
+        && isValidBoundedString(data.cityZip, 0, 60)
+        && data.fulfillmentMode in ['ship', 'local', 'both']
+        && isNullableInt(data.estimatedLowCents, 0, 100000000)
+        && isNullableInt(data.estimatedHighCents, 0, 100000000)
+        && isNullableInt(data.quickSaleCents, 0, 100000000)
+        && isNullableInt(data.recommendedAskCents, 0, 100000000)
+        && data.feePercent is number && data.feePercent >= 0 && data.feePercent <= 50
+        && data.shippingAssumptionCents is int && data.shippingAssumptionCents >= 0 && data.shippingAssumptionCents <= 1000000
+        && data.targetProfitCents is int && data.targetProfitCents >= 0 && data.targetProfitCents <= 10000000
+        && isValidBoundedString(data.notes, 0, 3000)
+        && isValidBoundedString(data.confirmedMeasurements, 0, 500)
+        && isValidBoundedString(data.confirmedTesting, 0, 500)
+        && isValidBoundedString(data.includedAccessories, 0, 500)
+        && data.lifecycleStatus in ['researching', 'draft_ready', 'listed', 'partially_sold', 'sold', 'archived']
+        && isNullableId(data.coverPhotoId)
+        && data.photoCount is int && data.photoCount >= 0 && data.photoCount <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhotoReference(data, userId, photoId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'itemId', 'storageKey', 'originalName',
+          'contentType', 'sizeBytes', 'label', 'isCover', 'isReference',
+          'sortOrder', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'itemId', 'storageKey', 'originalName',
+          'contentType', 'sizeBytes', 'label', 'isCover', 'isReference',
+          'sortOrder', 'createdAt'
+        ])
+        && data.id == photoId
+        && data.ownerUid == request.auth.uid
+        && data.ownerUid == userId
+        && isValidId(data.itemId)
+        && isValidBoundedString(data.storageKey, 1, 256)
+        && isValidBoundedString(data.originalName, 0, 200)
+        && isValidBoundedString(data.contentType, 0, 64)
+        && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 20000000
+        && data.label in ['front', 'label', 'flaw', 'detail', 'reference']
+        && data.isCover is bool
+        && data.isReference is bool
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidResearchRecord(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'itemId', 'status', 'suggestedName', 'suggestedCategory',
+          'suggestedBrand', 'suggestedModel', 'suggestedCondition', 'visibleConditionDetails',
+          'candidates', 'distinguishingQuestion', 'comps', 'rangeLowCents', 'rangeHighCents',
+          'quickSaleCents', 'recommendedAskCents', 'biggestRangeFactor', 'sparseReason',
+          'searchSources', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'itemId', 'status', 'suggestedName', 'suggestedCategory',
+          'suggestedBrand', 'suggestedModel', 'suggestedCondition', 'visibleConditionDetails',
+          'candidates', 'distinguishingQuestion', 'comps', 'rangeLowCents', 'rangeHighCents',
+          'quickSaleCents', 'recommendedAskCents', 'biggestRangeFactor', 'sparseReason',
+          'searchSources', 'updatedAt'
+        ])
+        && data.id == itemId
+        && data.itemId == itemId
+        && data.ownerUid == request.auth.uid
+        && data.ownerUid == userId
+        && data.status in ['idle', 'identified', 'researched', 'sparse', 'failed']
+        && isValidBoundedString(data.suggestedName, 0, 180)
+        && isValidBoundedString(data.suggestedCategory, 0, 80)
+        && isValidBoundedString(data.suggestedBrand, 0, 100)
+        && isValidBoundedString(data.suggestedModel, 0, 120)
+        && isValidBoundedString(data.suggestedCondition, 0, 40)
+        && isValidBoundedString(data.visibleConditionDetails, 0, 1000)
+        && data.candidates is list && data.candidates.size() <= 8
+        && (data.candidates.size() == 0 || data.candidates[0] is map)
+        && isValidBoundedString(data.distinguishingQuestion, 0, 400)
+        && data.comps is list && data.comps.size() <= 30
+        && (data.comps.size() == 0 || data.comps[0] is map)
+        && isNullableInt(data.rangeLowCents, 0, 100000000)
+        && isNullableInt(data.rangeHighCents, 0, 100000000)
+        && isNullableInt(data.quickSaleCents, 0, 100000000)
+        && isNullableInt(data.recommendedAskCents, 0, 100000000)
+        && isValidBoundedString(data.biggestRangeFactor, 0, 600)
+        && isValidBoundedString(data.sparseReason, 0, 600)
+        && data.searchSources is list && data.searchSources.size() <= 25
+        && (data.searchSources.size() == 0 || data.searchSources[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMarketplaceListing(data, userId, listingId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'itemId', 'marketplace', 'title', 'description',
+          'ebayHtml', 'useHtml', 'askingPriceCents', 'selectedPhotoIds',
+          'listingUrl', 'status', 'manuallyEdited', 'postedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'itemId', 'marketplace', 'title', 'description',
+          'ebayHtml', 'useHtml', 'askingPriceCents', 'selectedPhotoIds',
+          'listingUrl', 'status', 'manuallyEdited', 'postedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id == listingId
+        && data.ownerUid == request.auth.uid
+        && data.ownerUid == userId
+        && isValidId(data.itemId)
+        && data.marketplace in ['facebook', 'ebay', 'craigslist']
+        && isValidBoundedString(data.title, 0, 200)
+        && isValidBoundedString(data.description, 0, 8000)
+        && isValidBoundedString(data.ebayHtml, 0, 12000)
+        && data.useHtml is bool
+        && isNullableInt(data.askingPriceCents, 0, 100000000)
+        && data.selectedPhotoIds is list && data.selectedPhotoIds.size() <= 20
+        && (data.selectedPhotoIds.size() == 0 || data.selectedPhotoIds[0] is string)
+        && isValidBoundedString(data.listingUrl, 0, 500)
+        && data.status in ['draft', 'posted', 'paused', 'sold', 'ended']
+        && data.manuallyEdited is bool
+        && isValidBoundedString(data.postedAt, 0, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSaleRecord(data, userId, saleId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'itemId', 'itemNameSnapshot', 'marketplace',
+          'quantitySold', 'saleDate', 'unitSalePriceCents', 'shippingCollectedCents',
+          'marketplaceFeesCents', 'sellerPaidShippingCents', 'otherDirectCostsCents',
+          'unitCostSnapshotCents', 'itemRevenueCents', 'costOfUnitsSoldCents',
+          'netProfitCents', 'profitComplete', 'notes', 'idempotencyKey', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'itemId', 'itemNameSnapshot', 'marketplace',
+          'quantitySold', 'saleDate', 'unitSalePriceCents', 'shippingCollectedCents',
+          'marketplaceFeesCents', 'sellerPaidShippingCents', 'otherDirectCostsCents',
+          'unitCostSnapshotCents', 'itemRevenueCents', 'costOfUnitsSoldCents',
+          'netProfitCents', 'profitComplete', 'notes', 'idempotencyKey', 'createdAt'
+        ])
+        && data.id == saleId
+        && data.ownerUid == request.auth.uid
+        && data.ownerUid == userId
+        && isValidId(data.itemId)
+        && isValidBoundedString(data.itemNameSnapshot, 1, 180)
+        && data.marketplace in ['facebook', 'ebay', 'craigslist', 'local_cash', 'other']
+        && data.quantitySold is int && data.quantitySold >= 1 && data.quantitySold <= 99999
+        && isValidBoundedString(data.saleDate, 8, 32)
+        && data.unitSalePriceCents is int && data.unitSalePriceCents >= 0 && data.unitSalePriceCents <= 100000000
+        && data.shippingCollectedCents is int && data.shippingCollectedCents >= 0 && data.shippingCollectedCents <= 10000000
+        && data.marketplaceFeesCents is int && data.marketplaceFeesCents >= 0 && data.marketplaceFeesCents <= 10000000
+        && data.sellerPaidShippingCents is int && data.sellerPaidShippingCents >= 0 && data.sellerPaidShippingCents <= 10000000
+        && data.otherDirectCostsCents is int && data.otherDirectCostsCents >= 0 && data.otherDirectCostsCents <= 10000000
+        && isNullableInt(data.unitCostSnapshotCents, 0, 100000000)
+        && data.itemRevenueCents is int && data.itemRevenueCents == data.unitSalePriceCents * data.quantitySold
+        && (
+          (
+            data.unitCostSnapshotCents != null
+            && data.costOfUnitsSoldCents == data.unitCostSnapshotCents * data.quantitySold
+            && data.netProfitCents == (
+              data.itemRevenueCents
+              + data.shippingCollectedCents
+              - data.costOfUnitsSoldCents
+              - data.marketplaceFeesCents
+              - data.sellerPaidShippingCents
+              - data.otherDirectCostsCents
+            )
+            && data.profitComplete == true
+          )
+          ||
+          (
+            data.unitCostSnapshotCents == null
+            && data.costOfUnitsSoldCents == null
+            && data.netProfitCents == null
+            && data.profitComplete == false
+          )
+        )
+        && isValidBoundedString(data.notes, 0, 1000)
+        && isValidBoundedString(data.idempotencyKey, 1, 128)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'defaultFeePercent', 'defaultShippingCents',
+          'defaultTargetProfitCents', 'defaultCityZip', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Inventory Items
+      match /items/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId) && (resource == null || existing().ownerUid == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidInventoryItem(incoming(), userId, itemId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && existing().ownerUid == request.auth.uid
+          && isValidInventoryItem(incoming(), userId, itemId)
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit item details, research estimates, assumptions, or lifecycle status
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'sku', 'brand', 'model', 'category', 'condition', 'conditionNotes',
+              'unitCostCents', 'quantity', 'acquisitionDate', 'storageLocation', 'cityZip',
+              'fulfillmentMode', 'estimatedLowCents', 'estimatedHighCents', 'quickSaleCents',
+              'recommendedAskCents', 'feePercent', 'shippingAssumptionCents', 'targetProfitCents',
+              'notes', 'confirmedMeasurements', 'confirmedTesting', 'includedAccessories',
+              'lifecycleStatus', 'coverPhotoId', 'photoCount', 'updatedAt'
+            ])
+            ||
+            // Action: Atomic sale stock deduction
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'quantitySold', 'lifecycleStatus', 'updatedAt'])
+              && incoming().quantity < existing().quantity
+              && incoming().quantitySold > existing().quantitySold
+              && (existing().quantity - incoming().quantity) == (incoming().quantitySold - existing().quantitySold)
+            )
+          );
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && existing().ownerUid == request.auth.uid;
+      }
+
+      // Photo References
+      match /photos/{photoId} {
+        allow get: if isValidId(userId) && isValidId(photoId) && isOwner(userId) && (resource == null || existing().ownerUid == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(photoId)
+          && isOwner(userId)
+          && isValidPhotoReference(incoming(), userId, photoId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/items/$(incoming().itemId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(photoId)
+          && isOwner(userId)
+          && existing().ownerUid == request.auth.uid
+          && isValidPhotoReference(incoming(), userId, photoId)
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().itemId == existing().itemId
+          && incoming().storageKey == existing().storageKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'isCover', 'isReference', 'sortOrder']);
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(photoId)
+          && isOwner(userId)
+          && existing().ownerUid == request.auth.uid;
+      }
+
+      // Research Records
+      match /research/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId) && (resource == null || existing().ownerUid == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidResearchRecord(incoming(), userId, itemId)
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/items/$(itemId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && existing().ownerUid == request.auth.uid
+          && isValidResearchRecord(incoming(), userId, itemId)
+          && incoming().id == existing().id
+          && incoming().itemId == existing().itemId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'suggestedName', 'suggestedCategory', 'suggestedBrand',
+            'suggestedModel', 'suggestedCondition', 'visibleConditionDetails',
+            'candidates', 'distinguishingQuestion', 'comps', 'rangeLowCents',
+            'rangeHighCents', 'quickSaleCents', 'recommendedAskCents',
+            'biggestRangeFactor', 'sparseReason', 'searchSources', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && existing().ownerUid == request.auth.uid;
+      }
+
+      // Marketplace Listings
+      match /listings/{listingId} {
+        allow get: if isValidId(userId) && isValidListingId(listingId) && isOwner(userId) && (resource == null || existing().ownerUid == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidListingId(listingId)
+          && isOwner(userId)
+          && isValidMarketplaceListing(incoming(), userId, listingId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/items/$(incoming().itemId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidListingId(listingId)
+          && isOwner(userId)
+          && existing().ownerUid == request.auth.uid
+          && isValidMarketplaceListing(incoming(), userId, listingId)
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().itemId == existing().itemId
+          && incoming().marketplace == existing().marketplace
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'ebayHtml', 'useHtml', 'askingPriceCents',
+            'selectedPhotoIds', 'listingUrl', 'status', 'manuallyEdited', 'postedAt', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidListingId(listingId)
+          && isOwner(userId)
+          && existing().ownerUid == request.auth.uid;
+      }
+
+      // Realized Sales (Immutable Ledger + Atomic Stock Deduction)
+      match /sales/{saleId} {
+        allow get: if isValidId(userId) && isValidId(saleId) && isOwner(userId) && (resource == null || existing().ownerUid == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(saleId)
+          && isOwner(userId)
+          && isValidSaleRecord(incoming(), userId, saleId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/items/$(incoming().itemId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)/items/$(incoming().itemId)).data.quantity ==
+             get(/databases/$(database)/documents/users/$(userId)/items/$(incoming().itemId)).data.quantity - incoming().quantitySold
+          && getAfter(/databases/$(database)/documents/users/$(userId)/items/$(incoming().itemId)).data.quantity >= 0;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

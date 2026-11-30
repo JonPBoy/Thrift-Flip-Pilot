@@ -1,0 +1,6 @@
+{
+  "name": "Thrift Pilot",
+  "description": "Mobile-first resale companion to identify thrifted finds, check grounded market comps, prepare cross-marketplace drafts, and track realized net profit.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
