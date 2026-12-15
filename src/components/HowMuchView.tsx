@@ -1806,7 +1806,7 @@ export function HowMuchView({ itemId, manualStart = false, onBack, onOpenListIt 
               className="w-full min-h-[50px] rounded-xl bg-[#4F52FF] hover:bg-[#3B3EE6] disabled:opacity-60 text-white font-display font-bold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Tag className="w-4 h-4" />
-              <span>{listingBusy ? 'Preparing drafts…' : 'List it on 3 marketplaces'}</span>
+              <span>{listingBusy ? 'Preparing drafts…' : 'List it on 4 marketplaces'}</span>
             </button>
           </section>
         </div>

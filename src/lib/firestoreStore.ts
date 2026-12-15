@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { buildFallbackListingDrafts, computeRealizedSaleMath, sanitizeBasicEbayHtml } from './money';
+import { MARKETPLACES } from '../types/models';
 import type {
   InventoryItem,
   LifecycleStatus,
@@ -329,7 +330,7 @@ export async function saveResearchRecord(uid: string, record: ResearchRecord): P
 
 /**
  * Ensures one stable inventory record + deterministic marketplace draft records
- * (${itemId}_facebook, ${itemId}_ebay, ${itemId}_craigslist).
+ * (${itemId}_facebook, ${itemId}_ebay, ${itemId}_craigslist, ${itemId}_offerup).
  * Clicking "List it" multiple times NEVER duplicates the item or drafts.
  */
 export async function ensureListingDraftsForItem(
@@ -354,9 +355,7 @@ export async function ensureListingDraftsForItem(
     }
 
     const fallback = buildFallbackListingDrafts(itemToSave);
-    const marketplaces: MarketplaceKey[] = ['facebook', 'ebay', 'craigslist'];
-
-    for (const mp of marketplaces) {
+    for (const mp of MARKETPLACES) {
       const listingId = `${item.id}_${mp}`;
       const existing = existingListings.find((l) => l.id === listingId);
       if (!existing) {
@@ -555,7 +554,7 @@ export async function recordSaleTransaction(uid: string, input: RecordSaleInput)
       if (
         remainingQuantity === 0 &&
         input.markMarketplaceListingSold &&
-        ['facebook', 'ebay', 'craigslist'].includes(input.markMarketplaceListingSold)
+        MARKETPLACES.includes(input.markMarketplaceListingSold)
       ) {
         const candidateRef = doc(db, 'users', uid, 'listings', `${input.itemId}_${input.markMarketplaceListingSold}`);
         const listingSnap = await tx.get(candidateRef);

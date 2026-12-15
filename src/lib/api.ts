@@ -162,6 +162,7 @@ export interface GenerateListingsApiResult {
   facebook: { title: string; description: string };
   ebay: { title: string; description: string; ebayHtml: string };
   craigslist: { title: string; description: string };
+  offerup: { title: string; description: string };
 }
 
 export async function generateListingsApi(item: InventoryItem): Promise<GenerateListingsApiResult> {

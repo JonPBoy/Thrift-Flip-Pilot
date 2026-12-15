@@ -35,7 +35,9 @@ type TargetField =
   | 'ebayUrl'
   | 'ebayStatus'
   | 'craigslistUrl'
-  | 'craigslistStatus';
+  | 'craigslistStatus'
+  | 'offerupUrl'
+  | 'offerupStatus';
 
 const FIELD_DEFINITIONS: Array<{ key: TargetField; label: string; aliases: string[] }> = [
   { key: 'name', label: 'Item Name *', aliases: ['item name', 'name', 'title', 'item', 'product'] },
@@ -57,6 +59,8 @@ const FIELD_DEFINITIONS: Array<{ key: TargetField; label: string; aliases: strin
   { key: 'ebayStatus', label: 'eBay Status', aliases: ['ebay status'] },
   { key: 'craigslistUrl', label: 'Craigslist URL', aliases: ['craigslist url', 'cl url'] },
   { key: 'craigslistStatus', label: 'Craigslist Status', aliases: ['craigslist status', 'cl status'] },
+  { key: 'offerupUrl', label: 'OfferUp URL', aliases: ['offerup url', 'offer up url', 'offerup link'] },
+  { key: 'offerupStatus', label: 'OfferUp Status', aliases: ['offerup status', 'offer up status'] },
 ];
 
 function parseCondition(raw: string): ItemCondition {
@@ -235,9 +239,11 @@ export function CsvImportModal({ onClose }: CsvImportModalProps) {
         const ebStatusRaw = getVal(row, 'ebayStatus');
         const clUrl = sanitizeExternalUrl(getVal(row, 'craigslistUrl'));
         const clStatusRaw = getVal(row, 'craigslistStatus');
+        const ouUrl = sanitizeExternalUrl(getVal(row, 'offerupUrl'));
+        const ouStatusRaw = getVal(row, 'offerupStatus');
         const draftDesc = getVal(row, 'draftDescription');
 
-        const anyPosted = [fbStatusRaw, ebStatusRaw, clStatusRaw].some(
+        const anyPosted = [fbStatusRaw, ebStatusRaw, clStatusRaw, ouStatusRaw].some(
           (s) => parseListingStatus(s) === 'posted',
         );
 
@@ -257,7 +263,7 @@ export function CsvImportModal({ onClose }: CsvImportModalProps) {
           notes: getVal(row, 'notes') || base.notes,
           lifecycleStatus: anyPosted
             ? 'listed'
-            : fbUrl || ebUrl || clUrl || draftDesc
+            : fbUrl || ebUrl || clUrl || ouUrl || draftDesc
               ? 'draft_ready'
               : entry.quantity === 0
                 ? 'sold'
@@ -265,7 +271,7 @@ export function CsvImportModal({ onClose }: CsvImportModalProps) {
         };
 
         const hasMarketplaceData = Boolean(
-          fbUrl || fbStatusRaw || ebUrl || ebStatusRaw || clUrl || clStatusRaw || draftDesc,
+          fbUrl || fbStatusRaw || ebUrl || ebStatusRaw || clUrl || clStatusRaw || ouUrl || ouStatusRaw || draftDesc,
         );
 
         if (hasMarketplaceData) {
@@ -274,6 +280,7 @@ export function CsvImportModal({ onClose }: CsvImportModalProps) {
             { mp: 'facebook', url: fbUrl, statusRaw: fbStatusRaw },
             { mp: 'ebay', url: ebUrl, statusRaw: ebStatusRaw },
             { mp: 'craigslist', url: clUrl, statusRaw: clStatusRaw },
+            { mp: 'offerup', url: ouUrl, statusRaw: ouStatusRaw },
           ];
           for (const u of mpUpdates) {
             if (u.url || u.statusRaw || draftDesc || askingCents !== null) {

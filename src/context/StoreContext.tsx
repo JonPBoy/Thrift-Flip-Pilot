@@ -25,11 +25,11 @@ import {
 import { clearPhotoBlobCache, deletePrivatePhoto, uploadPrivatePhoto } from '../lib/api';
 import { createDemoSeedData } from '../lib/demoData';
 import { buildFallbackListingDrafts, computeRealizedSaleMath, getTodayIsoDate } from '../lib/money';
+import { MARKETPLACES } from '../types/models';
 import type {
   InventoryItem,
   LifecycleStatus,
   ListingStatus,
-  MarketplaceKey,
   MarketplaceListing,
   PhotoLabel,
   PhotoReference,
@@ -591,9 +591,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
 
         const fallback = buildFallbackListingDrafts(itemToSave);
-        const mps: MarketplaceKey[] = ['facebook', 'ebay', 'craigslist'];
         const toAdd: MarketplaceListing[] = [];
-        for (const mp of mps) {
+        for (const mp of MARKETPLACES) {
           const listingId = `${item.id}_${mp}`;
           if (!existingForItem.some((l) => l.id === listingId)) {
             toAdd.push({

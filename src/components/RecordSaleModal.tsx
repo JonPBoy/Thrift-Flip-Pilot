@@ -104,7 +104,7 @@ export function RecordSaleModal({
     setSubmitting(true);
     try {
       const trackedMp: MarketplaceKey | null =
-        marketplace === 'facebook' || marketplace === 'ebay' || marketplace === 'craigslist'
+        marketplace === 'facebook' || marketplace === 'ebay' || marketplace === 'craigslist' || marketplace === 'offerup'
           ? marketplace
           : null;
 

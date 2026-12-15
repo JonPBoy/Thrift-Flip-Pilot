@@ -207,7 +207,7 @@ service cloud.firestore {
         && data.ownerUid == request.auth.uid
         && data.ownerUid == userId
         && isValidId(data.itemId)
-        && data.marketplace in ['facebook', 'ebay', 'craigslist']
+        && data.marketplace in ['facebook', 'ebay', 'craigslist', 'offerup']
         && isValidBoundedString(data.title, 0, 200)
         && isValidBoundedString(data.description, 0, 8000)
         && isValidBoundedString(data.ebayHtml, 0, 12000)
@@ -243,7 +243,7 @@ service cloud.firestore {
         && data.ownerUid == userId
         && isValidId(data.itemId)
         && isValidBoundedString(data.itemNameSnapshot, 1, 180)
-        && data.marketplace in ['facebook', 'ebay', 'craigslist', 'local_cash', 'other']
+        && data.marketplace in ['facebook', 'ebay', 'craigslist', 'offerup', 'local_cash', 'other']
         && data.quantitySold is int && data.quantitySold >= 1 && data.quantitySold <= 99999
         && isValidBoundedString(data.saleDate, 8, 32)
         && data.unitSalePriceCents is int && data.unitSalePriceCents >= 0 && data.unitSalePriceCents <= 100000000

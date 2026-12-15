@@ -24,6 +24,7 @@ export function exportInventoryCsv(items: InventoryItem[], listings: Marketplace
     const fb = listings.find((l) => l.itemId === item.id && l.marketplace === 'facebook');
     const eb = listings.find((l) => l.itemId === item.id && l.marketplace === 'ebay');
     const cl = listings.find((l) => l.itemId === item.id && l.marketplace === 'craigslist');
+    const ou = listings.find((l) => l.itemId === item.id && l.marketplace === 'offerup');
 
     return {
       SKU: item.sku,
@@ -48,6 +49,8 @@ export function exportInventoryCsv(items: InventoryItem[], listings: Marketplace
       'eBay URL': eb?.listingUrl ?? '',
       'Craigslist Status': cl?.status ?? '',
       'Craigslist URL': cl?.listingUrl ?? '',
+      'OfferUp Status': ou?.status ?? '',
+      'OfferUp URL': ou?.listingUrl ?? '',
       Notes: item.notes,
     };
   });

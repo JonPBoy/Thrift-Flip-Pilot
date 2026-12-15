@@ -614,7 +614,7 @@ STRICT EVIDENCE RULES:
 1. Only include comparables that you actually found via Google Search results. Never invent URLs, prices, or dates.
 2. Classify each comparable's "priceType" strictly:
    - "verified_sold": ONLY when the search result explicitly shows a COMPLETED sale AND the actual transaction price (not an active asking listing).
-   - "asking_price": Active for-sale listings, Buy-It-Now offers, Reverb/eBay/Poshmark/Etsy/Mercari/Craigslist/FB asking prices.
+   - "asking_price": Active for-sale listings, Buy-It-Now offers, Reverb/eBay/Poshmark/Etsy/Mercari/Craigslist/FB/OfferUp asking prices.
    - "unknown_accepted_offer": Completed sales where a Best Offer was accepted and the actual accepted price is hidden/crossed out. For these, set priceCents to null!
 3. Convert observed prices to integer cents in priceCents (e.g. $85.00 -> 8500). Always record currency (e.g. "USD").
 4. Compute conservative resale guidance ONLY if you found reliable comps:
@@ -798,14 +798,15 @@ Respond ONLY with a valid JSON object matching this exact structure (no surround
       const response = await generateWithFallback((model, isPrimary) =>
         ai.models.generateContent({
           model,
-          contents: `Write honest, practical resale listing drafts for three marketplaces based ONLY on these seller-confirmed facts:
+          contents: `Write honest, practical resale listing drafts for four marketplaces based ONLY on these seller-confirmed facts:
 ${facts}
 
 RULES:
 - NEVER invent measurements, testing results, accessories, age, or flaws that are not listed above. If a detail is unknown, simply omit it (do not write "[insert measurement]" placeholders unless flagging missing detail in missingFactsNote).
 - Facebook Marketplace: Warm, direct plain text written for a local buyer. Mention local pickup (and shipping if fulfillment allows) and city/ZIP if given. No markdown symbols or HTML.
 - eBay: Keyword-rich title (max 80 chars) centered on Brand, Model, and key condition/spec. Plain-text structured description focusing on model, condition, confirmed measurements, testing, and what is included. Also provide ebayHtml using ONLY basic tags (<h3>, <p>, <ul>, <li>, <strong>, <br>).
-- Craigslist: Concise specs, bullet-like plain text lines using "- ", clear condition, and local pickup info. No HTML or markdown bold syntax.`,
+- Craigslist: Concise specs, bullet-like plain text lines using "- ", clear condition, and local pickup info. No HTML or markdown bold syntax.
+- OfferUp: Short, mobile-friendly plain-text title and description; mention confirmed condition, included items, and pickup location only when provided. Do not invent shipping or payment options.`,
           config: {
             ...(isPrimary ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
             responseMimeType: 'application/json',
@@ -837,8 +838,16 @@ RULES:
                 },
                 required: ['title', 'description'],
               },
+              offerup: {
+                type: Type.OBJECT,
+                properties: {
+                  title: { type: Type.STRING },
+                  description: { type: Type.STRING },
+                },
+                required: ['title', 'description'],
+              },
             },
-            required: ['facebook', 'ebay', 'craigslist'],
+            required: ['facebook', 'ebay', 'craigslist', 'offerup'],
           },
         },
         }),
@@ -853,6 +862,7 @@ RULES:
       const fb = (parsed.facebook as Record<string, unknown>) || {};
       const eb = (parsed.ebay as Record<string, unknown>) || {};
       const cl = (parsed.craigslist as Record<string, unknown>) || {};
+      const ou = (parsed.offerup as Record<string, unknown>) || {};
 
       res.json({
         facebook: {
@@ -867,6 +877,10 @@ RULES:
         craigslist: {
           title: String(cl.title || item.name || '').slice(0, 120),
           description: String(cl.description || '').slice(0, 7500),
+        },
+        offerup: {
+          title: String(ou.title || item.name || '').slice(0, 90),
+          description: String(ou.description || '').slice(0, 7500),
         },
       });
     } catch (err) {
