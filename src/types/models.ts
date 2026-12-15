@@ -2,7 +2,8 @@ export type ItemCondition = 'new' | 'like_new' | 'good' | 'fair' | 'parts' | 'un
 export type FulfillmentMode = 'ship' | 'local' | 'both';
 export type LifecycleStatus = 'researching' | 'draft_ready' | 'listed' | 'partially_sold' | 'sold' | 'archived';
 export type PhotoLabel = 'front' | 'label' | 'flaw' | 'detail' | 'reference';
-export type MarketplaceKey = 'facebook' | 'ebay' | 'craigslist';
+export const MARKETPLACES = ['facebook', 'ebay', 'craigslist', 'offerup'] as const;
+export type MarketplaceKey = (typeof MARKETPLACES)[number];
 export type SaleMarketplace = MarketplaceKey | 'local_cash' | 'other';
 export type ListingStatus = 'draft' | 'posted' | 'paused' | 'sold' | 'ended';
 export type CompPriceType = 'verified_sold' | 'asking_price' | 'unknown_accepted_offer';
@@ -201,6 +202,7 @@ export const MARKETPLACE_LABELS: Record<SaleMarketplace, string> = {
   facebook: 'Facebook Marketplace',
   ebay: 'eBay',
   craigslist: 'Craigslist',
+  offerup: 'OfferUp',
   local_cash: 'Local Cash',
   other: 'Other',
 };

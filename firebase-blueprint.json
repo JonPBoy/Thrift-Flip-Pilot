@@ -190,13 +190,13 @@
     },
     "MarketplaceListing": {
       "title": "MarketplaceListing",
-      "description": "Editable listing draft and status for Facebook Marketplace, eBay, or Craigslist.",
+      "description": "Editable listing draft and status for Facebook Marketplace, eBay, Craigslist, or OfferUp.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "marketplace": { "type": "string", "enum": ["facebook", "ebay", "craigslist"] },
+        "marketplace": { "type": "string", "enum": ["facebook", "ebay", "craigslist", "offerup"] },
         "title": { "type": "string", "maxLength": 200 },
         "description": { "type": "string", "maxLength": 8000 },
         "ebayHtml": { "type": "string", "maxLength": 12000 },
@@ -238,7 +238,7 @@
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "itemNameSnapshot": { "type": "string", "minLength": 1, "maxLength": 180 },
-        "marketplace": { "type": "string", "enum": ["facebook", "ebay", "craigslist", "local_cash", "other"] },
+        "marketplace": { "type": "string", "enum": ["facebook", "ebay", "craigslist", "offerup", "local_cash", "other"] },
         "quantitySold": { "type": "integer" },
         "saleDate": { "type": "string", "minLength": 8, "maxLength": 32 },
         "unitSalePriceCents": { "type": "integer" },
@@ -298,7 +298,7 @@
     },
     "/users/{userId}/listings/{listingId}": {
       "schema": { "$ref": "#/entities/MarketplaceListing" },
-      "description": "Per-marketplace editable drafts (Facebook, eBay, Craigslist) per item."
+      "description": "Per-marketplace editable drafts (Facebook, eBay, Craigslist, OfferUp) per item."
     },
     "/users/{userId}/sales/{saleId}": {
       "schema": { "$ref": "#/entities/SaleRecord" },

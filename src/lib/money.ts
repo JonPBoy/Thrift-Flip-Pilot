@@ -307,6 +307,7 @@ export function buildFallbackListingDrafts(item: InventoryItem): {
   facebook: { title: string; description: string };
   ebay: { title: string; description: string; ebayHtml: string };
   craigslist: { title: string; description: string };
+  offerup: { title: string; description: string };
 } {
   const brandModel = [item.brand, item.model].filter(Boolean).join(' ').trim();
   const baseTitle = item.name || brandModel || 'Pre-owned Item';
@@ -388,6 +389,10 @@ export function buildFallbackListingDrafts(item: InventoryItem): {
     craigslist: {
       title: baseTitle.slice(0, 90),
       description: clLines.join('\n').trim(),
+    },
+    offerup: {
+      title: baseTitle.slice(0, 90),
+      description: [baseTitle, '', ...confirmedLines, '', pickupText, 'Message me through OfferUp with questions.'].join('\n').trim(),
     },
   };
 }

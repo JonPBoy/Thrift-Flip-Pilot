@@ -43,7 +43,7 @@ export function WelcomeGate() {
             Price the find, prep three listings, know what you made.
           </h1>
           <p className="text-base sm:text-lg text-[#645269] max-w-xl leading-relaxed">
-            Snap photos in the aisle to identify the model, check real comps, calculate your max buy price, draft copy for Facebook, eBay, and Craigslist, and log realized net profit after fees and shipping.
+            Snap photos in the aisle to identify the model, check real comps, calculate your max buy price, draft copy for Facebook, eBay, Craigslist, and OfferUp, and log realized net profit after fees and shipping.
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
@@ -95,7 +95,7 @@ export function WelcomeGate() {
               <span className="tabular-money text-xs font-semibold text-[#C84B17] pt-0.5">03</span>
               <div>
                 <p className="font-semibold text-[#231426]">What should I list it for, and what should it say?</p>
-                <p className="text-[#645269] mt-0.5">One stable item record with tailored copy for Facebook Marketplace, eBay, and Craigslist.</p>
+                <p className="text-[#645269] mt-0.5">One stable item record with tailored copy for Facebook Marketplace, eBay, Craigslist, and OfferUp.</p>
               </div>
             </li>
             <li className="flex gap-3.5 items-start">

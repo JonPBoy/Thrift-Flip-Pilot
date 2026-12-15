@@ -27,6 +27,7 @@ import {
 import {
   LISTING_STATUS_LABELS,
   MARKETPLACE_LABELS,
+  MARKETPLACES,
   PHOTO_LABEL_NAMES,
   type InventoryItem,
   type ListingStatus,
@@ -40,8 +41,6 @@ interface ListItViewProps {
   onOpenResearch: (itemId: string) => void;
   onOpenRecordSale: (item: InventoryItem, preferredMarketplace?: MarketplaceKey) => void;
 }
-
-const MARKETPLACES: MarketplaceKey[] = ['facebook', 'ebay', 'craigslist'];
 
 export function ListItView({
   selectedItemId,
@@ -110,7 +109,7 @@ export function ListItView({
 
   // Ensure deterministic drafts exist if user selects an item directly from Listings tab
   useEffect(() => {
-    if (item && itemListings.length < 3) {
+    if (item && MARKETPLACES.some((marketplace) => !itemListings.some((listing) => listing.marketplace === marketplace))) {
       void openOrCreateListingsForItem(item);
     }
   }, [item?.id, itemListings.length]);
@@ -138,7 +137,7 @@ export function ListItView({
       <div className="bg-white border border-[#E5DDD2] rounded-2xl p-8 text-center space-y-3">
         <h1 className="font-display text-xl font-bold text-[#231426]">No items ready to list yet</h1>
         <p className="text-sm text-[#645269] max-w-md mx-auto">
-          Start with “How much?” or add an item to Inventory, then tap “List it” to prepare Facebook Marketplace, eBay, and Craigslist drafts.
+          Start with “How much?” or add an item to Inventory, then tap “List it” to prepare Facebook Marketplace, eBay, Craigslist, and OfferUp drafts.
         </p>
       </div>
     );
@@ -229,7 +228,7 @@ export function ListItView({
     try {
       for (const file of files.slice(0, 4)) {
         const uploaded = await uploadItemPhoto(item, file, isRef ? 'reference' : 'detail', isRef);
-        // Automatically include new actual item photos in all 3 drafts
+        // Automatically include new actual item photos in all marketplace drafts
         if (!isRef) {
           for (const listing of itemListings) {
             await updateListing(listing.id, {
@@ -267,7 +266,7 @@ export function ListItView({
         if (!existing) continue;
         if (existing.manuallyEdited && !forceReplaceManual) continue;
 
-        const copy = generated[mp];
+        const copy = generated[mp] ?? buildFallbackListingDrafts(updatedItem)[mp];
         await updateListing(existing.id, {
           title: copy.title,
           description: copy.description,
@@ -308,7 +307,7 @@ export function ListItView({
             {savedToast && <span className="text-xs font-semibold text-[#197A4B]">{savedToast}</span>}
           </div>
           <p className="text-sm text-[#645269]">
-            One item record, three marketplace drafts. Edit freely and copy when ready to post.
+            One item record, four marketplace drafts. Edit freely and copy when ready to post.
           </p>
         </div>
 
@@ -363,7 +362,7 @@ export function ListItView({
               className="min-h-[40px] px-4 rounded-xl bg-[#4F52FF] hover:bg-[#3B3EE6] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-              <span>{generating ? 'Writing drafts…' : 'Generate 3 drafts'}</span>
+              <span>{generating ? 'Writing drafts…' : 'Generate 4 drafts'}</span>
             </button>
           </div>
         </div>
@@ -371,7 +370,7 @@ export function ListItView({
         {confirmOverwriteOpen && (
           <div className="rounded-xl border border-[#E8D5C4] bg-[#FAF3EB] p-3.5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#231426] font-medium">
-              You have manually edited one or more drafts. Keep your manual edits or replace all three?
+              You have manually edited one or more drafts. Keep your manual edits or replace all four?
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -448,7 +447,7 @@ export function ListItView({
         {/* Left: Marketplace Tabs & Editable Draft */}
         <div className="lg:col-span-8 space-y-4">
           {/* Segmented Marketplace Tabs */}
-          <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[#EFE8DD]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[#EFE8DD]">
             {MARKETPLACES.map((mp) => {
               const mpListing = itemListings.find((l) => l.marketplace === mp);
               const isActive = activeTab === mp;
@@ -464,7 +463,7 @@ export function ListItView({
                   }`}
                 >
                   <p className="text-xs sm:text-sm font-semibold truncate">
-                    {mp === 'facebook' ? 'Facebook' : mp === 'ebay' ? 'eBay' : 'Craigslist'}
+                    {mp === 'facebook' ? 'Facebook' : MARKETPLACE_LABELS[mp]}
                   </p>
                   <p className="text-[11px] text-[#645269] mt-0.5">
                     {mpListing ? LISTING_STATUS_LABELS[mpListing.status] : 'Draft'}
@@ -487,7 +486,9 @@ export function ListItView({
                       ? 'Plain text tailored for local buyers'
                       : activeTab === 'ebay'
                         ? 'Model & condition details with optional sanitized HTML'
-                        : 'Concise specs & pickup copy in plain text'}
+                        : activeTab === 'offerup'
+                          ? 'Short, clear copy for OfferUp buyers'
+                          : 'Concise specs & pickup copy in plain text'}
                   </p>
                 </div>
 
@@ -690,7 +691,7 @@ export function ListItView({
                   onClick={() => void handleSaveCurrentListing()}
                   className="min-h-[44px] px-5 rounded-xl bg-[#4F52FF] hover:bg-[#3B3EE6] text-white font-semibold text-sm cursor-pointer"
                 >
-                  Save {activeTab === 'facebook' ? 'Facebook' : activeTab === 'ebay' ? 'eBay' : 'Craigslist'} draft
+                  Save {activeTab === 'facebook' ? 'Facebook' : MARKETPLACE_LABELS[activeTab]} draft
                 </button>
               </div>
             </div>
